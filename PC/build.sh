@@ -1,0 +1,12 @@
+#!/bin/sh
+# Build the proxy dsound.dll (32-bit) with MinGW-w64. Run from WSL or any Linux with
+# i686-w64-mingw32-gcc installed:  sh PC/build.sh
+# Output: build/dsound.dll  -> copy next to game.exe
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+out="$here/../build"
+mkdir -p "$out"
+i686-w64-mingw32-gcc -O2 -Wall -Wextra -shared -static-libgcc \
+    -o "$out/dsound.dll" "$here/shim.c" "$here/dsound.def" \
+    -Wl,--enable-stdcall-fixup -lwinmm -lole32 -ldxguid
+echo "built $out/dsound.dll"

@@ -1,6 +1,6 @@
-# Arcade Rom Template
+# Homura 360
 
-A gameplay patch template for arcade games.<br>
+A gameplay patch for Homura to play on the PC without Teknoparot or on the Xbox 360<br>
 This repository holds only source, tools and notes. **No ROM data is included**; you patch your own legally owned dump.
 
 ## About
@@ -11,9 +11,44 @@ I did all the testing and planning.
 
 ## Change Notes
 
+- PC shim (`dsound.dll`) to play the Type X `game.exe` on Windows, see "Playing on a PC"
 - Initial template: web patcher (`index.html`), MiSTer core definition (`mister/`), and an empty `patch.py` placeholder for the future CLI patcher
 - All game-specific values are placeholders (`[game]`, `[romset]`, etc.) — replace them to start a new project
 - The new-project checklist is in `dev_notes/dev_notes.md`; build history is in the commit log
+
+## Playing on a PC (shim)
+
+`release/dsound.dll` is a small proxy DLL that lets the Taito Type X `game.exe` run on a normal Windows PC. It contains no game code; it only patches `game.exe`'s imports in memory, and `game.exe` itself is not modified.
+
+1. Copy `dsound.dll` into the same folder as `game.exe` (the game imports `DSOUND.dll`, so Windows loads the shim instead).
+2. Run `game.exe`. `homura_shim.ini` is created on first run so you can change the settings. Delete it to restore the defaults.
+3. Press **5** (or Back on a pad) to insert a coin, then **1** (or Start) to play. Esc quits.
+
+### What it does
+
+- Emulates the JVS I/O board on COM2 (the arcade's input board), driven by XInput pads, generic USB pads and the keyboard. The first connected pad is player 1 whatever slot it is in; `SwapPlayers=1` swaps players.
+- Redirects the `D:\HMR_RANK.dat`, `D:\HMR_SYS.dat` and `D:\income.log` saves into a `save\` folder next to `game.exe`.
+- Runs in a window by default (`Windowed=0` for fullscreen) and blocks the game's cursor and display-mode grabs while windowed.
+- Limits the frame rate (`FrameRate=60`, windowed and fullscreen) because the game has no vsync in a window and otherwise runs too fast.
+- Supports picking a monitor (`Monitor=`).
+
+### Default controls for the PC
+
+| Input | Keyboard | Xbox pad |
+|---|---|---|
+| Move | Arrow keys | D-pad / left stick |
+| Shot | Z | A |
+| Sword | X | B |
+| Bomb (Shot + Sword together) | A | RB |
+| Button 3 / Button 4 | C / V | X / Y |
+| Start | 1 | Start |
+| Coin | 5 | Back |
+| Service / Test menu | F1 / F2 | unmapped |
+| Quit | Esc | - |
+
+Generic USB pads use button numbers set in the `[Joystick]` section. HOMURA is a vertical (TATE) game, so it draws sideways at 640x480; rotate your monitor (or use your GPU driver's rotation) to play it upright. Set `LogJVS=1` under `[Debug]` to log I/O traffic to `homura_shim.log`.
+
+To rebuild: `sh PC/build.sh` (needs `i686-w64-mingw32-gcc`, e.g. in WSL). Source is in `PC/`.
 
 ## Patching the game
 
@@ -28,13 +63,11 @@ Run `patch.py` for command-line patching. **This file is currently an empty plac
 ## Testing
 
 This template was tested with MAME 0.289 and Mister FPGA<br>
-It may even work on a PCB but do so on your own risk.
 
 ## Credits
 
 - [IAmTheChuckster](https://github.com/IAmTheChuckster) — project, testing
 - [Claude](https://claude.ai) (Anthropic) — reverse engineering and web patcher code
-- **[FPGA Core Developer]** — core used for testing (replace with actual developer)
 
 ## Disclaimer
 
