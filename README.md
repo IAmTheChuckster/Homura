@@ -1,4 +1,4 @@
-# Homura 360
+# Homura
 
 A gameplay patch for Homura to play on the PC without Teknoparot or on the Xbox 360<br>
 This repository holds only source, tools and notes. **No ROM data is included**; you patch your own legally owned dump.
