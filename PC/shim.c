@@ -88,14 +88,11 @@ static const char DEFAULT_INI[] =
 "; Values: A B X Y LB RB LT RT BACK START LS RS (empty = unused)\r\n"
 "Shot=A\r\n"
 "Sword=B\r\n"
-"Button3=X\r\n"
-"Button4=Y\r\n"
+"Bomb=RB\r\n"
 "Start=START\r\n"
 "Coin=BACK\r\n"
 "Service=\r\n"
 "Test=\r\n"
-"; Bomb = presses Shot and Sword together\r\n"
-"Bomb=RB\r\n"
 "; left stick dead zone, 0-32767 (d-pad always works)\r\n"
 "DeadZone=12000\r\n"
 "; 1 = swap player 1 and 2 (pads and keyboard). The first connected pad is player 1.\r\n"
@@ -107,8 +104,6 @@ static const char DEFAULT_INI[] =
 "Enabled=1\r\n"
 "Shot=1\r\n"
 "Sword=2\r\n"
-"Button3=3\r\n"
-"Button4=4\r\n"
 "Bomb=6\r\n"
 "Start=10\r\n"
 "Coin=9\r\n"
@@ -116,10 +111,10 @@ static const char DEFAULT_INI[] =
 "Test=0\r\n"
 "\r\n"
 "[Keyboard]\r\n"
-"; player 1, virtual-key codes in hex. Default: arrows, Z X C V, A = Bomb (Shot+Sword), 1 = start,\r\n"
+"; player 1, virtual-key codes in hex. Default: arrows, Z = Shot, X = Sword, A = Bomb (Shot+Sword), 1 = start,\r\n"
 "; 5 = coin, F1 = service, F2 = test menu\r\n"
 "Up=26\r\nDown=28\r\nLeft=25\r\nRight=27\r\n"
-"Shot=5A\r\nSword=58\r\nButton3=43\r\nButton4=56\r\nBomb=41\r\n"
+"Shot=5A\r\nSword=58\r\nBomb=41\r\n"
 "; Quit = exit the game at once (default Esc)\r\nQuit=1B\r\n"
 "Start=31\r\nCoin=35\r\n"
 "Service=70\r\nTest=71\r\n"
@@ -134,10 +129,10 @@ static const char DEFAULT_INI[] =
 /* ================================================================== */
 /* input                                                               */
 /* ================================================================== */
-enum { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_SHOT, IN_SWORD, IN_B3, IN_B4, IN_BOMB,
+enum { IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_SHOT, IN_SWORD, IN_BOMB,
        IN_START, IN_COIN, IN_SERVICE, IN_TEST, IN_COUNT };
 static const char *IN_NAMES[IN_COUNT] = { "Up","Down","Left","Right","Shot","Sword",
-    "Button3","Button4","Bomb","Start","Coin","Service","Test" };
+    "Bomb","Start","Coin","Service","Test" };
 
 typedef struct { WORD wButtons; BYTE bLT, bRT; SHORT sLX, sLY, sRX, sRY; } XPAD;
 typedef struct { DWORD dwPacket; XPAD pad; } XSTATE;
@@ -359,8 +354,6 @@ static void player_bytes(unsigned m, BYTE *b0, BYTE *b1)
     if (m & (1u << IN_RIGHT))   a |= 0x04;
     if (m & (1u << IN_SHOT))    a |= 0x02;
     if (m & (1u << IN_SWORD))    a |= 0x01;
-    if (m & (1u << IN_B3))      b |= 0x80;
-    if (m & (1u << IN_B4))      b |= 0x40;
     *b0 = a; *b1 = b;
 }
 

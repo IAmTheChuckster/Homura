@@ -43,7 +43,6 @@ I did all the testing and planning.
 | Shot | Z | A |
 | Sword | X | B |
 | Bomb (Shot + Sword together) | A | RB |
-| Button 3 / Button 4 | C / V | X / Y |
 | Start | 1 | Start |
 | Coin | 5 | Back |
 | Service / Test menu | F1 / F2 | unmapped |
