@@ -582,7 +582,7 @@ static BOOL WINAPI hReadFile(HANDLE h, LPVOID b, DWORD n, LPDWORD rd, LPOVERLAPP
     g_rxpos += take;
     if (g_rxpos >= g_rxlen) g_rxpos = g_rxlen = 0;
     LeaveCriticalSection(&g_jvscs);
-    Sleep(take == 0 ? 2 : 1);    /* behave like a serial timeout; never let the game busy-poll */
+    if (take == 0) Sleep(1);     /* behave like a serial timeout (a reply is queued at once, so no delay when there is data) */
     if (rd) *rd = (DWORD)take;
     return TRUE;
 }
@@ -1143,6 +1143,7 @@ static void install(void)
     if (g_scan_thick < 1) g_scan_thick = 1;
     if (g_scan_thick > g_scan_gap - 1) g_scan_thick = g_scan_gap - 1;
     if (g_scan_str > 100) g_scan_str = 100;
+    timeBeginPeriod(1);          /* 1 ms timer: Sleep(1) really sleeps 1 ms, not up to 15, for input polling and the frame limiter */
     g_gamepid  = GetCurrentProcessId();
     load_input_config();
     /* joystick scan is deferred to the first input poll: WinMM joy* calls are not safe under the loader lock in DllMain */
