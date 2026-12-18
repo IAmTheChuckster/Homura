@@ -18,13 +18,12 @@ Game: `game.exe` is a 32-bit PE (i386, GUI), "HOMURA Version 2.04JPN", build dat
 |---|---|
 | `src/shim.c` | The whole shim (one file). |
 | `src/dsound.def` | Exports `DirectSoundCreate = DirectSoundCreate@12 @1`. |
-| `src/build.sh` | Builds `build/dsound.dll` with `i686-w64-mingw32-gcc` (run in WSL: `sh src/build.sh`). Links `-lwinmm -lole32 -ldxguid -lm`. |
-| `build/dsound.dll` | Build output, untracked. |
-| `release/dsound.dll` | The distributed copy (tracked). Copy it next to `game.exe`. |
+| `src/build.sh` | Builds `release/dsound.dll` with `i686-w64-mingw32-gcc` (run in WSL: `sh src/build.sh`). Links `-lwinmm -lole32 -ldxguid -lm`. |
+| `release/dsound.dll` | Build output and the distributed copy (tracked; there is no separate `build/` folder). Copy it next to `game.exe`. |
 | `tools/translate_testmode.py` | Repaints the test menu textures in English (needs Pillow + Arial). |
 | `roms/Homura/` | The user's own game files. Git-ignored. Never commit anything from it. |
 
-Rebuild and deploy: `sh src/build.sh`, then copy `build/dsound.dll` to `release/` and to `roms/Homura/`. The DLL cannot be overwritten while `game.exe` is running (the file is in use), so close the game first.
+Rebuild and deploy: `sh src/build.sh` (writes `release/dsound.dll`), then copy it to `roms/Homura/` for testing. The DLL cannot be overwritten while `game.exe` is running (the file is in use), so close the game first.
 
 The reference was the Giga Wing Generations shim (`D:\GitHub\Giga_Wing_Generations\shim_src`). Homura's shim started as a trimmed copy of it, then the rotation and scanline code was ported over later.
 
@@ -88,7 +87,7 @@ Not verified: fullscreen speed and fullscreen rotation, rotation 180/270, vertic
 
 ## Keeping these notes updated
 
-Add an entry here whenever the shim, the tool or a finding changes: what changed, why, and whether it was verified in game. Rebuild with `sh src/build.sh` and copy the DLL to `release/` (and `roms/Homura/` for testing).
+Add an entry here whenever the shim, the tool or a finding changes: what changed, why, and whether it was verified in game. Rebuild with `sh src/build.sh` (writes `release/dsound.dll`) and copy it to `roms/Homura/` for testing.
 
 ## Commit history (this work)
 
