@@ -1,162 +1,100 @@
-# developer notes — [game]
+# developer notes - HOMURA (Taito Type X) PC shim
 
-Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
+Everything needed to rebuild the PC shim and the English test menu tool, why they are built this way, what was verified and what was not. Add to this file whenever the shim, the tool or a finding changes.
 
-## Current State (Build 0)
+## Current state
 
-**Build 0 = Template State.** On GitHub the repository is a generic template with placeholder values (`[game]`, `[romset]`, etc.). `index.html` and `mister/example.mra` do not match each other and describe no real project.
+| Item | State |
+|---|---|
+| PC shim `dsound.dll` | Working: boots, JVS handshake, input, saves, windowed/fullscreen, rotation, scanlines. Committed. |
+| English test menu tool | Working, checked in game for the main menu. Committed. |
+| Web patcher / `patch.py` / MiSTer files | Still the template (not part of this work). |
 
-**Provenance:** the template's architecture was distilled from a working CAVE `cv1k` implementation, which proved out the hard parts — program ROM interleaving, EEPROM patching, checksum fill, and MRA embedding.
+Game: `game.exe` is a 32-bit PE (i386, GUI), "HOMURA Version 2.04JPN", build date 2005/06/28, from Skonec's SMPL engine (strings: `\Work\Skonec\Smpl\...`). It is a vertical (TATE) shooter drawn at 640x480, 16-bit, and the arcade shows it on a sideways monitor, which is why it draws on its side on a PC.
 
-### File Locations & Responsibilities
+## Files
 
-| File | Location | Role |
-|------|----------|------|
-| `index.html` | `[repo]\index.html` | **Primary patcher (web)** — browser-based UI + patching logic. Starts as a reference copy from another project. |
-| `patch.py` | `[repo]\patch.py` | **Python CLI patcher** — **required for every project**, from Build 1. Implemented in `src/patch.py` and deployed to repo root. Must mirror `index.html` exactly (same constants, patch table, interleave/checksum logic) and produce an output ZIP with the same filenames and CRCs; any divergence is a bug. The ZIPs themselves do not need to be identical. Supports `--write-web` to regenerate `index.html`'s CONFIGURATION block from the `.mra` and patch data. Ships as an empty file. |
-| `mister/[game].mra` | `[repo]\mister\` | **MiSTer core definition** — the real file is placed here before the project starts (see [MRA as Source of Truth](#mra-as-source-of-truth)). `example.mra` is only there for GitHub; do not use it as a source for the game. |
-| `dev_notes/dev_notes.md` | `[repo]\dev_notes\` | **These notes.** |
-| `src/` | `[repo]\src\` | **Patch scripts you create** (CLI patcher, helpers, patch generators). Tracked in git. Not for ROM files. |
-| `roms/` | `[repo]\roms\` | **Source romset.** Git-ignored. |
-| `.claude/` | `[repo]\.claude\` | Claude temp/work files. Git-ignored. |
-| `work/` | `[repo]\work\` | Your scratch folder. Git-ignored. |
+| File | Role |
+|---|---|
+| `src/shim.c` | The whole shim (one file). |
+| `src/dsound.def` | Exports `DirectSoundCreate = DirectSoundCreate@12 @1`. |
+| `src/build.sh` | Builds `build/dsound.dll` with `i686-w64-mingw32-gcc` (run in WSL: `sh src/build.sh`). Links `-lwinmm -lole32 -ldxguid -lm`. |
+| `build/dsound.dll` | Build output, untracked. |
+| `release/dsound.dll` | The distributed copy (tracked). Copy it next to `game.exe`. |
+| `tools/translate_testmode.py` | Repaints the test menu textures in English (needs Pillow + Arial). |
+| `roms/Homura/` | The user's own game files. Git-ignored. Never commit anything from it. |
 
-## Starting a New Project
+Rebuild and deploy: `sh src/build.sh`, then copy `build/dsound.dll` to `release/` and to `roms/Homura/`. The DLL cannot be overwritten while `game.exe` is running (the file is in use), so close the game first.
 
-Start with the game's real `.mra` in `[repo]\mister\` and a reference web patcher from another project as `index.html`. Every game-specific value in that patcher belongs to the other game until you replace it, so work through this whole list. The constants named below live in the CONFIGURATION section at the top of `<script id="core">`.
+The reference was the Giga Wing Generations shim (`D:\GitHub\Giga_Wing_Generations\shim_src`). Homura's shim started as a trimmed copy of it, then the rotation and scanline code was ported over later.
 
-1. **Check the `.mra`** — confirm the real core definition is in place and read the game name, ROM list, CRCs and `<rom zip="...">` from it. Also review the reference patcher's logic (interleave, footer, checksums, EEPROM handling), not just its constants, since it was written for a different game.
-2. **Set the identity constants** — `GAME_NAME`, `GAME_SHORT`, `ROMSET_NAME`, `PATCHED_ZIP_NAME` (must equal the `.mra` `<rom zip="...">` value), `MRA_NAME` (must equal the `.mra` filename).
-3. **Set `BUILD = 1`** — the template ships at `0`.
-4. **Fill `FILES`** — name, size and CRC32 for each file in the original romset.
-5. **Fill `PATCHED`** — the files that get patched, and `OUT_NAMES` — their renamed output names.
-6. **Fill `PATCHES`** — byte-level patches as `[address, old hex, new hex, description]`. Add `FOOTER` and `CHECKSUM_FILL` if the game needs them.
-7. **Set `MRA_TEMPLATE`** — a direct copy of the `.mra` file content.
-8. **Implement `patch.py`** — see the file table above.
-9. **Update the `.mra` `<name>`** — date and build number (see [MRA Date Field](#mra-date-field)).
-10. **Add the source romset** to `[repo]\roms\` and run [Testing](#testing).
-11. **Update `README.md`** — project details (game, patch description, MAME version tested), and replace the template bullets in Change Notes with a **Build 1** entry.
-12. **Update this file's** current-state sections.
+## What the game needs (findings)
 
-## Patcher Notes
+- **Imports:** KERNEL32, USER32, GDI32, ADVAPI32, `DSOUND.dll` (ordinal 1, `DirectSoundCreate`) and `d3d8.dll` (`Direct3DCreate8`). There is **no `dinput8`**, so the Giga Wing `dinput8.dll` proxy would never load. The shim is a `dsound.dll` proxy that loads the real one from the system directory and forwards `DirectSoundCreate`.
+- **I/O:** the JVS I/O board on `COM2` (strings `COM2`, "JVS Libraly Version 1.3", "XIO Libraly Version 1.2"). It uses the comm API from KERNEL32 (`SetupComm`, `GetCommState`, `ClearCommError`, ...).
+- **Save files:** `D:\HMR_RANK.dat`, `D:\HMR_SYS.dat`, `d:\income.log`, all in the root of drive D. The shim redirects files directly in the root of `D:` to `<game dir>\save\`. Verified: `save\HMR_SYS.dat` is created. The game folder itself may live on D:, so deeper paths are left alone.
+- **Game data** is opened relatively (`Data//\...`). `Common\hmr_punit.tca` and `hmr_wing.tca` are looked up and fail on every start; the game carries on without them (they look like optional caches). They show as `FAILED` in the log, which is normal.
+- **Display:** 640x480, 16-bit (R5G6B5) full screen. Windows 10 hides 16-bit modes, so the shim doubles the mode list (each real mode also listed as R5G6B5) and always creates the device in the desktop's 32-bit format.
+- The game also imports `SetCursorPos`, `ShowCursor` and `ChangeDisplaySettingsA`, see "Lock-up" below.
 
-- **File matching is by CRC32 + size, not by name.** The `.mra`'s part names generally differ from the source romset's file names — for example, a `cv1k` `.mra` may name its parts `cv01-u34fever.bin` while the MAME source ships `cv01-u34.bin`. `index.html`'s `pickEntries()` already falls back to a CRC match for exactly this case; `patch.py` must match that behaviour.
-- **Names inside the output ZIP come from the `.mra`**, not from the source romset. That is what makes MiSTer able to find the parts. In the current design this is the `OUT_NAMES` map (source name → `.mra` part name).
+## How the shim works
 
-### Gotchas in the template `index.html`
+It patches `game.exe`'s import table (IAT) in memory when `dsound.dll` is loaded. `game.exe` on disk is not modified, and the DLL contains no game code or data (only the file names and the window title are Homura specific).
 
-A patcher copied from another project may differ; check these against the one in use.
+- **JVS board emulation** (`jvs_request`, `jvs_write`): the fake `COM2` handle answers the game's packets. Node 0 commands `04` and `05` get a bare report `01` (without it the game shows "I/O ERROR"). Address assignment, ID string, features (2 players, 13 buttons, 2 coin slots, 8 analog channels), switch inputs `20`, coins `21`, decrease/increase coins `30`/`31`, general-purpose output and retransmit `2F` are handled. In normal play the game polls `E0 01 09 20 02 02 32 01 00 21 02` (switches for 2 players x 2 bytes, GPO, coins) continuously.
+  - Standard JVS bit layout, confirmed against the game: system byte bit 7 = **TEST**, player byte 0 bit 6 = **SERVICE**, bit 7 = start, bits 5-2 = up/down/left/right, bits 1-0 = push 1/2.
+  - The reply for each poll is `01 | 01 | system byte | P1 byte0 byte1 | P2 byte0 byte1 | 01 | coin slot 1 (2 bytes) | coin slot 2 (2 bytes)`.
+- **Inputs:** XInput pads, WinMM joysticks and the keyboard (player 1 only, only while the game window has focus). Defaults are in `DEFAULT_INI` in `shim.c`; `homura_shim.ini` is written next to `game.exe` on first run.
+  - Inputs now: Up/Down/Left/Right, **Shot**, **Sword**, **Bomb**, Start, Coin, Service, Test. **Bomb** presses Shot and Sword together (it is not sent to the game as its own button). Button3/Button4 were removed.
+  - Default keyboard: arrows, Z = Shot, X = Sword, A = Bomb, 1 = Start, 5 = Coin, F1 = Service, F2 = Test, Esc = Quit (terminates the process). Default pad: A = Shot, B = Sword, RB = Bomb, Start, Back = Coin.
+  - **Player assignment:** the first connected XInput pad is player 1 whatever slot it is in, and the first WinMM joystick is player 1. The original code read slot 0 only; the user's pad was on slot 1 (log: `XInput slots P1=1`), so it was being read as player 2 and the game started a P2 game from coin slot 2. `SwapPlayers=1` swaps players.
+- **Video** (`make_windowed`, `hCreateDevice`, `hReset`, `hPresent`):
+  - Windowed by default (`Windowed=1`), window size follows the back buffer, `WindowScale`, `Monitor`.
+  - **Frame limiter** (`FrameRate=60`, windowed and fullscreen): windowed Direct3D 8 has no vsync, so the game ran flat out (too fast, one core at 100%, machine unresponsive). `Present` is limited with QueryPerformanceCounter + Sleep(1) + SwitchToThread. CPU use is about 0.05 of a core. The limiter also applies in fullscreen because the game was too fast there (e.g. on a monitor above 60 Hz).
+  - **Rotation** (`Rotation=90/180/270`) and **scanlines** (`Scanlines`, `ScanlineStrength`, `ScanlineSpacing`, `ScanlineThickness`, `ScanlineDirection`) are the Giga Wing code unchanged except the window title: the game draws into an off-screen render target (`hGetBackBuffer` returns it), and at `Present` that picture is drawn turned onto the real back buffer, with scanlines at the output's resolution. With `Windowed=0` and rotation on you get a borderless window over the monitor. `hPresent` runs the rotation/scanline pass, then `frame_limit()`.
+  - **Lock-up fix:** in windowed mode `SetCursorPos` and `ChangeDisplaySettingsA` are ignored and `ShowCursor` always shows the cursor. Without this the user could lose the mouse and the desktop when the game started. Esc quits immediately as a safety exit.
+- **Latency:** `timeBeginPeriod(1)` is set (so `Sleep(1)` is 1 ms, not up to 15 ms), and the JVS `ReadFile` only sleeps when there is nothing to read. Measured: input is polled every few ms. What cannot be removed: the desktop compositor in windowed mode (about one frame), the game's own once-per-frame input handling and its frame pacing, and the driver's frame queue. An optional GPU-sync `LowLatency` setting was discussed and **deliberately not added** (user decision).
+- **Debug options** (`[Debug]`): `LogJVS=1` logs every JVS packet to `homura_shim.log`; `ForceTest=1` holds the test switch down (opens the test menu at start). The log always lists the monitors found, the chosen XInput/WinMM slots and failed file opens.
 
-1. **The footer patch always fires.** `applyPatches()` appends `footerPatch()` unconditionally. With `FOOTER = [0x000000, ""]` it throws `footer text too long`.
-2. **The build path requires two program ROMs.** `build()` throws `Need two program ROMs to patch` unless `PATCHED` has at least two entries.
-3. **The interleave code is game-specific.** `applyPatches()` hardcodes a two-file even/odd interleave, while a `cv1k` `.mra` such as `example.mra` declares `<interleave output="16">`.
-4. **`mraText()` cannot rewrite a part name that already carries the output name.** It builds its regex from the *source* name — `<part name="cv01-u34(?:patched)?\.bin"`. A `.mra` that already holds the output names is not matched, so its CRC is not refreshed and a stale value ships silently.
+## English test menu
 
-## Testing
+The test/service menu text is **not** strings in `game.exe`. Every line is a 24-pixel-high row painted into 32-bit TGA sheets in `data/testmode/` (`testtop`, `testinput`, `testsound`, `testSYSTEM`, `testETC`, `testcomm`; `.tr` files list the `.tga`; the `.bt` files are not the ones loaded). Row `i` is the cell `y = 24*i .. 24*i+23`. Text is white on transparent; the game colours it (yellow titles, green hints, red cursor row).
 
-Run this on every project once `index.html` and `patch.py` are updated for the game.
+`tools/translate_testmode.py <game folder>` repaints each row in English, keeps the originals in `data/testmode/jp_original/` (always re-translates from those), and `--restore` puts the Japanese back. Things learned the hard way:
 
-**Phase 1: source ROM (before any patching)**
+1. **The game clips every row to the width of the Japanese text it replaces**, so English wider than that is cut ("SCREEN TEST" showed as "SCREEN"). The tool fits each English line to its row's original width: it shrinks the font first, then squeezes horizontally. The width is measured from the middle rows only (y+4..y+18) because pixels from the neighbouring rows bleed into the first and last lines of a cell and inflated the measured width.
+2. Narrow rows: the 2-character Japanese "戻る" is only about 30 px wide, so those rows say "BACK" instead of "RETURN" (system, sound and save-prompt sheets).
+3. Sound sheet rows 8 and 9 (the 大/小 labels at the ends of the volume bars) are blanked on purpose: only their first character is shown, so "HIGH"/"LOW" were cut to "HI"/"LO".
+4. **Original data bug:** `data/testmode/testSYSTEM.tr` has no trailing CRLF (every other `.tr` has one). The game reads one byte past the end and sometimes tries to open `testSYSTEM.tgat`, giving the intermittent error box "SIOMan.cpp(136) : file open error" when entering the test menu. The tool appends the CRLF to any `.tr` that lacks it.
+5. Row translations are my wording in places ("LIVES" for プレイヤー数, `EXTEND` kept). Rows left as they are: digits, `[ ]`, `>`, `ON`/`OFF`, `+`.
 
-1. **Place the source romset** (`<romset>.zip`) in `[repo]\roms\`.
-2. **Copy it** to `\\wsl$\Ubuntu-24.04\home\mame_dev\mame\roms\`.
-3. **Run headless MAME** as `mame_dev`, using a build suited to the target hardware (PowerShell equivalent available):
-   ```bash
-   wsl -d Ubuntu-24.04 -u mame_dev /home/mame_dev/mame/bin/<mame_binary> <romset_name> -rompath /home/mame_dev/mame/roms -skip_gameinfo -str 10 -video none -sound none
-   ```
-4. **Confirm it boots and runs** — this proves the romset and MAME setup are good.
+Not translated: `disp01.tga` / `disp02.tga` (screen-test pictures), `j0110`/`j0120`, and the opening/ending art.
 
-**Phase 2: patched ROM**
+## Verified vs not verified
 
-5. **Open `index.html`** in a browser, load the romset, check all files pass CRC/SHA-1, and download the complete romset.
-6. **Run `python patch.py`** on the same source; its output ZIP must hold the same filenames and CRCs as the web patcher's.
-7. **Rename for MAME** — see [Output Naming](#output-naming--build-number).
-8. **Copy the renamed ZIP** to the WSL MAME roms folder and run it with the MAME setname, not the `.mra` `<setname>`.
-9. **Compare to the `.mra`** — CRCs, ROM names and interleave structure match, and the gameplay patches work.
-10. **Regression test** — compare source and patched behaviour (scores, mechanics, etc.), and check that MiSTer loads the `.mra` against the output ZIP.
+Verified (run on the dev machine, Windows 10, RTX 2080, 3440x1440 primary):
+- Boots, passes the I/O check, attract mode runs; JVS log shows no unknown commands.
+- Windowed mode, frame limiter (CPU ~0.05 core), rotation 90 + scanlines (upright 480x640 window, scanlines visible), save redirect, `ForceTest` opens the English test menu, Test switch = test menu, Service bit = "SERVICE SWITCH ERROR" when held at boot (so the standard bit layout is right).
+- First-connected-pad = player 1, user confirmed Start works.
 
-## Patch Update Workflow
+Not verified: fullscreen speed and fullscreen rotation, rotation 180/270, vertical/thick scanlines, every test-menu sheet in game (the SYSTEM, sound, game-settings and input sheets were checked on the repainted images, and "RETURN"/"BACK" and the sound bar labels were fixed from user screenshots), actual end-to-end input latency (not measured), 2-player input, USB (WinMM) pad buttons, `SwapPlayers`.
 
-When a new patch or patcher change is made:
+## Mistakes and dead ends (do not repeat)
 
-1. **Update `index.html`** — `FILES`, `PATCHES`, `PATCHED`, `OUT_NAMES`, `MRA_TEMPLATE`, `BUILD`, `FOOTER`, `CHECKSUM_FILL`
-2. **Update `patch.py`** — apply identical changes
-3. **Update `mister/[game].mra`** — keep in sync with `MRA_TEMPLATE` (CRCs, `<name>` date/build)
-4. **Increment `BUILD`** — both patchers get the new build number
-5. **Verify** — run [Testing](#testing)
-6. **Commit** — see [Commit discipline](#commit-discipline)
-7. **Update `README.md` Change Notes** — add a Build entry
-8. **Update this file's** current-state sections
+- Keyboard Service/Test defaults were swapped on request and then swapped back. Do **not** flip the JVS bits: an attempt to send TEST on the service bit made the game report "SERVICE SWITCH ERROR". The shim's bits are right; F1 = Service, F2 = Test.
+- Key presses injected from a script (`keybd_event`) never reached the shim (`GetAsyncKeyState` + focus check), so input could not be tested that way. `ForceTest` was added to open the test menu without keys.
+- A `d3d8d.dll` string exists in the exe but is not needed.
+- The Giga Wing English-menu patch (hard-coded addresses and string table) was deliberately not ported; its test menu is string based, Homura's is texture based.
 
-## Output Naming & Build Number
+## Keeping these notes updated
 
-- **Output ZIP:** named **exactly** from the `.mra` `<rom zip="...">` attribute (e.g. `dfeveronfever.zip`), with no suffixes, prefixes or build numbers. `PATCHED_ZIP_NAME` must match it, or MiSTer will not pick up the file.
-- **Internal ROM names:** renamed to match the `.mra` `<part name="...">` entries (e.g. `cv01-u34.bin` → `cv01-u34fever.bin`).
-- **Compression:** Deflate. The browser's default level, as used by the template's `zipItems()`, is acceptable; it does not need to be maximum or match the source ZIP.
-- **MAME renaming:** MAME expects the original romset ZIP name and internal file names. Before testing in MAME, rename the output ZIP back to the MAME romset name, and its internal files too (e.g. `cv01-u34fever.bin` → `cv01-u34.bin`).
-- **Output MRA:** `[game].mra`, updated each build.
-- **`BUILD` constant:** starts at `0` (template) and goes up by 1 each patcher update. Used only in the MRA `<name>` field and patcher UI.
+Add an entry here whenever the shim, the tool or a finding changes: what changed, why, and whether it was verified in game. Rebuild with `sh src/build.sh` and copy the DLL to `release/` (and `roms/Homura/` for testing).
 
-## Rules
+## Commit history (this work)
 
-### Path Conventions (Repo-Relative Paths Only)
-
-**All temporary and work folders live inside the repo, and repo files are referred to with repo-relative paths.** `[repo]` means the root of this repository, wherever it lives on the current machine; it is not a literal folder name.
-
-| Rule | Correct | Wrong |
-|------|---------|-------|
-| Write temp/work output inside the repo | `[repo]\work\` | `d:\repo name\work\` |
-| Reference a repo file in notes, docs, code or prompts | `[repo]\index.html` | `D:\GitHub\Arcade_Template\index.html` |
-| Reference a repo folder | `[repo]\mister\` | `C:\Users\<you>\...\mister\` |
-
-- **Reason:** the template is cloned into different folders on different machines, and a hardcoded path breaks it.
-- **Temp/work files** go under `[repo]\.claude\` or `[repo]\work\` and are never committed.
-- **In code,** resolve paths relative to the script's own location (e.g. `Path(__file__).parent / "roms"`), never the current working directory.
-- **Exception:** external toolchain paths, such as the WSL MAME install, stay as written.
-
-### MRA Date Field
-
-All projects use the **current system date**, updated on every build. The **date format is decided during the project**; once chosen, use it consistently (e.g. `[game] (<date> Build N)`). If the patcher reads the date back from the `<name>` (the template's `mraDate()` expects `YY/MM/DD`), update that code to match.
-
-### CRC Synchronization
-
-When patchers produce files with new CRCs, update the `.mra` `<part>` entries to the same values. They describe the post-patch ROM files.
-
-### MRA as Source of Truth
-
-The `.mra` is the authoritative source for:
-
-- Game name, manufacturer, year, category, rotation, MAME version
-- Button mappings, DIP switch definitions
-- ROM interleave structure, memory maps, part names and CRCs
-- NVRAM/high-score configuration
-- Output ZIP filename
-
-Take patcher constants (`PATCHED_ZIP_NAME`, `MRA_NAME`, `MRA_TEMPLATE`) from the `.mra`; don't invent them separately.
-
-## Keeping These Notes Updated
-
-| Source | Holds | Audience |
-|------|-------|----------|
-| `README.md` → **Change Notes** | Concise changelog | Someone browsing the repo on GitHub |
-| Commit history (`git log`) | Engineering record: what changed, why, gotchas | Someone taking over, or you returning months later |
-| This file | The project *as it stands*: structure, paths, workflow, findings | Anyone working on it today |
-
-Don't duplicate content between them.
-
-**Ignore the template's own commits.** Commits made to the Arcade Template repo are not part of any game project's history; don't read them as build records. A project's history starts with its own first commit.
-
-**README Change Notes entry format:**
-
-```
-### Build <N> — <date>
-
-- What changed
-- Why it changed
-```
-
-### Commit discipline
-
-- **One build = one logical commit** where practical. If a build needs several, name the build number in each.
-- **Commit messages** state *what* changed in the subject and *why* in the body, including gotchas.
-- **Never commit ROM data.** Only `roms/keep` is tracked, so the folder survives a clone.
+- `576d3fa` Add Windows PC shim (dsound.dll)
+- `3638c9b` English test menu tool, ForceTest, input fixes
+- `3a70a5c` Restore keyboard defaults: F1 = Service, F2 = Test
+- `91116a5` Screen rotation and scanline overlay
+- `e15bb6c` Remove Button3/Button4, Bomb under Sword, drop Bomb comment
+- `4474066` 1 ms timer, no sleep on JVS reads that have data

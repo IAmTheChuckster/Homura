@@ -61,21 +61,7 @@ python tools/translate_testmode.py <game folder> --restore  # put the Japanese b
 
 The original files are kept in `data/testmode/jp_original/`. Open the menu with F2 (Test). The two screen-test pictures (`disp01.tga`, `disp02.tga`) are not changed. `ForceTest=1` under `[Debug]` in `homura_shim.ini` opens the menu at startup.
 
-To rebuild: `sh PC/build.sh` (needs `i686-w64-mingw32-gcc`, e.g. in WSL). Source is in `PC/`.
-
-## Patching the game
-
-### Web Patcher
-
-Open the **[Web Patcher](https://iamthechuckster.github.io/[game]/)** (`index.html`) and drop in your `rom.zip`. It checks the file names and CRCs, builds the patched files automatically, and lets you download just the patched files or a complete `rom.zip` romset. Everything runs in your browser; nothing is uploaded.
-
-### With Python
-
-Run `patch.py` for command-line patching. **This file is currently an empty placeholder** — it is intended to produce the same filenames and CRCs as the web patcher, but is not implemented yet. The web patcher above is the working path.
-
-## Testing
-
-This template was tested with MAME 0.289 and Mister FPGA<br>
+To rebuild: `sh src/build.sh` (needs `i686-w64-mingw32-gcc`, e.g. in WSL). Source is in `src/`.
 
 ## Credits
 
@@ -84,4 +70,4 @@ This template was tested with MAME 0.289 and Mister FPGA<br>
 
 ## Disclaimer
 
-This repository contains a fan-made patch for research and technical analysis. The repository does not intentionally distribute the original game ROM, executable, or game assets. Users must obtain their own copy of the original game. This project is unofficial and is not affiliated with, endorsed by, or authorized by **[GAME DEVELOPER/PUBLISHER]**. All rights to the original game and its associated intellectual property remain with their respective rights holders. No license to third-party copyrighted material is granted by this repository.
+This repository contains fan-made tools for research and technical analysis: a compatibility shim (`dsound.dll`) that lets your own copy of HOMURA's Taito Type X `game.exe` run on a PC, and a script that repaints the test menu text of your own copy in English. The shim contains no code or data from the game; it only replaces some Windows calls while the game runs, and `game.exe` is not modified. The repository does not intentionally distribute the original game ROM, executable, or game assets, and the translation script changes only the files in the copy you point it at, keeping a backup. Users must obtain their own copy of the original game. This project is unofficial and is not affiliated with, endorsed by, or authorized by **Skonec Entertainment**, **Taito Corporation**, or any other developer, publisher or rights holder of HOMURA or the Type X hardware. All rights to the original game and its associated intellectual property remain with their respective rights holders. No license to third-party copyrighted material is granted by this repository. Use it at your own risk and only with software you legally own.
