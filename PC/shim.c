@@ -30,6 +30,7 @@ static char g_ini[MAX_PATH];
 static char g_savedir[MAX_PATH];  /* with trailing '\' */
 static FILE *g_log;
 static int  g_logjvs;
+static int  g_forcetest;          /* debug: hold the test switch down */
 static int  g_windowed;
 static int  g_winscale;
 static UINT g_adapter;            /* D3D8 adapter (monitor) to use, 0 = primary */
@@ -97,16 +98,18 @@ static const char DEFAULT_INI[] =
 "\r\n"
 "[Keyboard]\r\n"
 "; player 1, virtual-key codes in hex. Default: arrows, Z X C V, A = Bomb (Shot+Sword), 1 = start,\r\n"
-"; 5 = coin, F1 = service, F2 = test menu\r\n"
+"; 5 = coin, F1 = test menu, F2 = service\r\n"
 "Up=26\r\nDown=28\r\nLeft=25\r\nRight=27\r\n"
 "Shot=5A\r\nSword=58\r\nButton3=43\r\nButton4=56\r\nBomb=41\r\n"
 "; Quit = exit the game at once (default Esc)\r\nQuit=1B\r\n"
 "Start=31\r\nCoin=35\r\n"
-"Service=70\r\nTest=71\r\n"
+"Service=71\r\nTest=70\r\n"
 "\r\n"
 "[Debug]\r\n"
 "; 1 = log every JVS packet to homura_shim.log\r\n"
-"LogJVS=0\r\n";
+"LogJVS=0\r\n"
+"; 1 = hold the test switch down (opens the test menu at start)\r\n"
+"ForceTest=0\r\n";
 
 
 /* ================================================================== */
@@ -413,7 +416,7 @@ static void jvs_request(BYTE node, const BYTE *d, int n)
             int players = d[i++], bytes = d[i++];
             BYTE b0, b1;
             rep[r++] = 0x01;
-            rep[r++] = ((p0 | p1) & (1u << IN_TEST)) ? 0x80 : 0x00;
+            rep[r++] = (g_forcetest || ((p0 | p1) & (1u << IN_TEST))) ? 0x80 : 0x00;
             for (int p = 0; p < players; p++) {
                 player_bytes(p == 0 ? p0 : (p == 1 ? p1 : 0), &b0, &b1);
                 for (int k = 0; k < bytes; k++) rep[r++] = k == 0 ? b0 : (k == 1 ? b1 : 0);
@@ -883,6 +886,7 @@ static void install(void)
     g_windowed = ini_int("Video", "Windowed", 1);
     g_winscale = ini_int("Video", "WindowScale", 1);
     g_logjvs   = ini_int("Debug", "LogJVS", 0);
+    g_forcetest = ini_int("Debug", "ForceTest", 0);
     g_swap     = ini_int("Pad", "SwapPlayers", 0) ? 1 : 0;
     g_fps      = ini_int("Video", "FrameRate", 60);
     g_gamepid  = GetCurrentProcessId();
