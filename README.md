@@ -32,6 +32,8 @@ I did all the testing and planning.
 - Runs in a window by default (`Windowed=0` for fullscreen) and blocks the game's cursor and display-mode grabs while windowed.
 - Limits the frame rate (`FrameRate=60`, windowed and fullscreen) because the game has no vsync in a window and otherwise runs too fast.
 - Supports picking a monitor (`Monitor=`).
+- **Screen rotation** (`Rotation=90`): HOMURA is a vertical game that the arcade shows on a sideways monitor, so it draws on its side. `90` stands it upright on a normal landscape screen, `270` turns it the other way, `180` is upside down. With `Windowed=0` you get a borderless window over the monitor with the picture centred.
+- **Scanlines** (`Scanlines=1`): dark lines over the picture, with `ScanlineStrength` (0-100), `ScanlineSpacing`, `ScanlineThickness` and `ScanlineDirection`. With rotation on they are drawn at the output's own resolution, so they stay crisp.
 
 ### Default controls for the PC
 
@@ -47,7 +49,7 @@ I did all the testing and planning.
 | Service / Test menu | F1 / F2 | unmapped |
 | Quit | Esc | - |
 
-Generic USB pads use button numbers set in the `[Joystick]` section. HOMURA is a vertical (TATE) game, so it draws sideways at 640x480; rotate your monitor (or use your GPU driver's rotation) to play it upright. Set `LogJVS=1` under `[Debug]` to log I/O traffic to `homura_shim.log`.
+Generic USB pads use button numbers set in the `[Joystick]` section. HOMURA is a vertical (TATE) game, so it draws sideways at 640x480; set `Rotation=90` in `homura_shim.ini` to play it upright. Set `LogJVS=1` under `[Debug]` to log I/O traffic to `homura_shim.log`.
 
 ### English test menu
 
