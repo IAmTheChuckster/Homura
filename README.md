@@ -19,9 +19,9 @@ I did all the testing and planning.
 
 ## Playing on a PC (shim)
 
-`release/dsound.dll` is a small proxy DLL that lets the Taito Type X `game.exe` run on a normal Windows PC. It contains no game code; it only patches `game.exe`'s imports in memory, and `game.exe` itself is not modified.
+**[Download dsound.dll from the latest release](https://github.com/IAmTheChuckster/Homura/releases/latest).** It is a small proxy DLL that lets the Taito Type X `game.exe` run on a normal Windows PC. It contains no game code; it only patches `game.exe`'s imports in memory, and `game.exe` itself is not modified.
 
-1. Copy `dsound.dll` into the same folder as `game.exe` (the game imports `DSOUND.dll`, so Windows loads the shim instead).
+1. Download `dsound.dll` from the [Releases page](https://github.com/IAmTheChuckster/Homura/releases/latest) and copy it into the same folder as `game.exe` (the game imports `DSOUND.dll`, so Windows loads the shim instead).
 2. Run `game.exe`. `homura_shim.ini` is created on first run so you can change the settings. Delete it to restore the defaults.
 3. Press **5** (or Back on a pad) to insert a coin, then **1** (or Start) to play. Esc quits.
 
