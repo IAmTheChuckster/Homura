@@ -44,7 +44,7 @@ I did all the testing and planning.
 | Button 3 / Button 4 | C / V | X / Y |
 | Start | 1 | Start |
 | Coin | 5 | Back |
-| Test menu / Service | F1 / F2 | unmapped |
+| Service / Test menu | F1 / F2 | unmapped |
 | Quit | Esc | - |
 
 Generic USB pads use button numbers set in the `[Joystick]` section. HOMURA is a vertical (TATE) game, so it draws sideways at 640x480; rotate your monitor (or use your GPU driver's rotation) to play it upright. Set `LogJVS=1` under `[Debug]` to log I/O traffic to `homura_shim.log`.
@@ -58,7 +58,7 @@ python tools/translate_testmode.py <game folder>            # translate (needs P
 python tools/translate_testmode.py <game folder> --restore  # put the Japanese back
 ```
 
-The original files are kept in `data/testmode/jp_original/`. Open the menu with F1 (Test). The two screen-test pictures (`disp01.tga`, `disp02.tga`) are not changed. `ForceTest=1` under `[Debug]` in `homura_shim.ini` opens the menu at startup.
+The original files are kept in `data/testmode/jp_original/`. Open the menu with F2 (Test). The two screen-test pictures (`disp01.tga`, `disp02.tga`) are not changed. `ForceTest=1` under `[Debug]` in `homura_shim.ini` opens the menu at startup.
 
 To rebuild: `sh PC/build.sh` (needs `i686-w64-mingw32-gcc`, e.g. in WSL). Source is in `PC/`.
 
