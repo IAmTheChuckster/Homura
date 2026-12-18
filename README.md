@@ -1,6 +1,8 @@
 # Homura
 
-A gameplay patch for Homura to play on the PC without Teknoparot<br>
+A gameplay patch for Homura to play on the PC without TeknoParrot<br>
+**TeknoParrot are a bunch of scammers so don't support them!**<br>
+
 This repository holds only source, tools and notes. **No ROM data is included**; you patch your own legally owned dump.
 
 ## About
