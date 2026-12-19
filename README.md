@@ -49,7 +49,7 @@ I did all the testing and planning.
 | Service / Test menu | F1 / F2 | unmapped |
 | Quit | Esc | - |
 
-Generic USB pads use button numbers set in the `[Joystick]` section. HOMURA is a vertical (TATE) game, so it draws sideways at 640x480; set `Rotation=90` in `homura_shim.ini` to play it upright. Set `LogJVS=1` under `[Debug]` to log I/O traffic to `homura_shim.log`.
+Generic USB pads use button numbers set in the `[Joystick]` section. HOMURA is a vertical (TATE) game, so it draws sideways at 640x480; set `Rotation=90` in `homura_shim.ini` to play it upright. Logging is off by default (no log file is written). Set `Log=1` under `[Debug]` to write `homura_shim.log`, and `LogJVS=1` as well to log the I/O traffic.
 
 ### English test menu
 

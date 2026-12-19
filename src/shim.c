@@ -57,29 +57,39 @@ static int ini_int(const char *sec, const char *key, int def)
 
 static const char DEFAULT_INI[] =
 "; homura_shim settings. Delete this file to restore defaults.\r\n"
+"\r\n"
 "[Video]\r\n"
 "; 1 = window, 0 = fullscreen (original behaviour)\r\n"
 "Windowed=1\r\n"
+"\r\n"
 "; window size multiplier for windowed mode\r\n"
 "WindowScale=1\r\n"
+"\r\n"
 "; which monitor to use, fullscreen or windowed: 1 = primary, 2 = the next one, ...\r\n"
 "; (numbered in Direct3D adapter order; the monitors found are listed in homura_shim.log)\r\n"
 "Monitor=1\r\n"
+"\r\n"
 "; frame limiter, windowed and fullscreen (windowed has no vsync), 0 = off\r\n"
 "FrameRate=60\r\n"
+"\r\n"
 "; Rotation: 0 = off, 90 = turn the picture a quarter turn counter-clockwise (the game draws its\r\n"
 "; vertical picture on its side, so 90 stands it upright on a normal landscape screen), 270 = the\r\n"
 "; other way, 180 = upside down. The window follows the turned picture. With Windowed=0 and\r\n"
 "; rotation on you get a borderless window covering the monitor, the picture centred in it.\r\n"
 "Rotation=0\r\n"
+"\r\n"
 "; scanlines: dark lines drawn over the picture just before it is shown\r\n"
 "Scanlines=0\r\n"
+"\r\n"
 "; how dark the lines are, 0-100\r\n"
 "ScanlineStrength=40\r\n"
+"\r\n"
 "; one line every this many pixels (2 or more) of the picture drawn on: the game's 640x480 frame, or the output with rotation\r\n"
 "ScanlineSpacing=2\r\n"
+"\r\n"
 "; how many pixels thick each dark line is (1 up to ScanlineSpacing minus 1)\r\n"
 "ScanlineThickness=1\r\n"
+"\r\n"
 "; 0 = lines run along the rows of what is drawn on, 1 = along its columns\r\n"
 "ScanlineDirection=0\r\n"
 "\r\n"
@@ -89,12 +99,16 @@ static const char DEFAULT_INI[] =
 "Shot=A\r\n"
 "Sword=B\r\n"
 "Bomb=RB\r\n"
+"\r\n"
 "Start=START\r\n"
 "Coin=BACK\r\n"
+"\r\n"
 "Service=\r\n"
 "Test=\r\n"
+"\r\n"
 "; left stick dead zone, 0-32767 (d-pad always works)\r\n"
 "DeadZone=12000\r\n"
+"\r\n"
 "; 1 = swap player 1 and 2 (pads and keyboard). The first connected pad is player 1.\r\n"
 "SwapPlayers=0\r\n"
 "\r\n"
@@ -102,6 +116,7 @@ static const char DEFAULT_INI[] =
 "; generic USB pads (WinMM). Button numbers start at 1, 0 = unused.\r\n"
 "; Set Enabled=0 if an Xbox pad gets double input.\r\n"
 "Enabled=1\r\n"
+"\r\n"
 "Shot=1\r\n"
 "Sword=2\r\n"
 "Bomb=6\r\n"
@@ -113,15 +128,31 @@ static const char DEFAULT_INI[] =
 "[Keyboard]\r\n"
 "; player 1, virtual-key codes in hex. Default: arrows, Z = Shot, X = Sword, A = Bomb (Shot+Sword), 1 = start,\r\n"
 "; 5 = coin, F1 = service, F2 = test menu\r\n"
-"Up=26\r\nDown=28\r\nLeft=25\r\nRight=27\r\n"
-"Shot=5A\r\nSword=58\r\nBomb=41\r\n"
-"; Quit = exit the game at once (default Esc)\r\nQuit=1B\r\n"
-"Start=31\r\nCoin=35\r\n"
-"Service=70\r\nTest=71\r\n"
+"Up=26\r\n"
+"Down=28\r\n"
+"Left=25\r\n"
+"Right=27\r\n"
+"\r\n"
+"Shot=5A\r\n"
+"Sword=58\r\n"
+"Bomb=41\r\n"
+"\r\n"
+"; Quit = exit the game at once (default Esc)\r\n"
+"Quit=1B\r\n"
+"\r\n"
+"Start=31\r\n"
+"Coin=35\r\n"
+"\r\n"
+"Service=70\r\n"
+"Test=71\r\n"
 "\r\n"
 "[Debug]\r\n"
-"; 1 = log every JVS packet to homura_shim.log\r\n"
+"; 1 = write homura_shim.log (monitors, pads, failed file opens, errors). Off by default.\r\n"
+"Log=0\r\n"
+"\r\n"
+"; 1 = also log every JVS packet (needs Log=1)\r\n"
 "LogJVS=0\r\n"
+"\r\n"
 "; 1 = hold the test switch down (opens the test menu at start)\r\n"
 "ForceTest=0\r\n";
 
@@ -1117,13 +1148,14 @@ static void install(void)
     snprintf(g_savedir, sizeof g_savedir, "%ssave\\", g_dir);
     CreateDirectoryA(g_savedir, NULL);
 
-    char logpath[MAX_PATH];
-    snprintf(logpath, sizeof logpath, "%shomura_shim.log", g_dir);
-    g_log = fopen(logpath, "w");
-
     if (GetFileAttributesA(g_ini) == INVALID_FILE_ATTRIBUTES) {
         FILE *f = fopen(g_ini, "wb");
         if (f) { fwrite(DEFAULT_INI, 1, sizeof DEFAULT_INI - 1, f); fclose(f); }
+    }
+    if (ini_int("Debug", "Log", 0)) {            /* logging is off unless asked for: no log file is created */
+        char logpath[MAX_PATH];
+        snprintf(logpath, sizeof logpath, "%shomura_shim.log", g_dir);
+        g_log = fopen(logpath, "w");
     }
     g_windowed = ini_int("Video", "Windowed", 1);
     g_winscale = ini_int("Video", "WindowScale", 1);
